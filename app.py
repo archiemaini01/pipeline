@@ -343,7 +343,7 @@ with st.sidebar:
         "Active AI Engine",
         list(providers.keys()),
         format_func=lambda k: providers[k],
-        help="Switch provider: OpenRouter, Gemini, OpenAI, or offline Demo.",
+        help="Switch between direct Gemini/OpenAI APIs, optional OpenRouter, or offline Demo.",
     )
     try:
         provider = cached_provider(choice)
@@ -363,7 +363,7 @@ with st.sidebar:
 
     st.markdown(f"**Index Status**: `{v_backend}` ({v_count}/{total_imgs} embedded)")
 
-    if st.button("⚡ Sync & Re-index Embeddings", use_container_width=True,
+    if st.button("⚡ Sync & Re-index Embeddings", width="stretch",
                  help="Scans library and generates vector search embeddings for any missing images."):
         with st.spinner("Generating vector embeddings..."):
             prog_bar = st.progress(0.0)
@@ -374,7 +374,7 @@ with st.sidebar:
         st.rerun()
 
     if ss.view != "library":
-        if st.button("☷ Back to Library", use_container_width=True):
+        if st.button("☷ Back to Library", width="stretch"):
             go("library")
 
     st.divider()
@@ -386,7 +386,7 @@ with st.sidebar:
         key=f"uploader_{ss.uploader_key}",
         help="Images are normalized and stored locally in your data directory.",
     )
-    if files and st.button(f"Import {len(files)} Asset(s)", type="primary", use_container_width=True):
+    if files and st.button(f"Import {len(files)} Asset(s)", type="primary", width="stretch"):
         bar = st.progress(0.0, text="Analyzing and indexing...")
         last_id = None
         for i, f in enumerate(files):
@@ -540,7 +540,7 @@ def render_library() -> None:
                 cur = store.get_version(rec.current_version_id)
                 thumb_bytes = store.read_thumb_bytes(cur)
 
-                st.image(thumb_bytes, use_container_width=True)
+                st.image(thumb_bytes, width="stretch")
 
                 badges = []
                 if rec.id in scores_by_id and scores_by_id[rec.id] > 0:
@@ -561,7 +561,7 @@ def render_library() -> None:
                 )
 
                 st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
-                if st.button("Open Studio →", key=f"open_{rec.id}", use_container_width=True):
+                if st.button("Open Studio →", key=f"open_{rec.id}", width="stretch"):
                     go("detail", rec.id)
 
 
@@ -610,7 +610,7 @@ def render_detail(image_id: str) -> None:
             unsafe_allow_html=True,
         )
     with c_top_r:
-        if st.button("☷ Library", use_container_width=True):
+        if st.button("☷ Library", width="stretch"):
             go("library")
 
     # Main Studio Layout (Left Canvas, Right Inspector & Control Deck)
@@ -621,7 +621,7 @@ def render_detail(image_id: str) -> None:
         tab_preview, tab_compare, tab_info = st.tabs(["Canvas Preview", "Interactive Compare", "Metadata & Tags"])
 
         with tab_preview:
-            st.image(current_bytes, use_container_width=True)
+            st.image(current_bytes, width="stretch")
             dims = f"{current.width}×{current.height} px" if current.width else ""
             fsize = fmt_size(current.file_size) if current.file_size else ""
             dur_str = f" · Latency: {current.duration_ms / 1000:.1f}s" if current.duration_ms > 0 else ""
@@ -639,10 +639,10 @@ def render_detail(image_id: str) -> None:
                 c1, c2 = st.columns(2)
                 with c1:
                     st.caption("Original Asset (v0)")
-                    st.image(store.read_version_bytes(original), use_container_width=True)
+                    st.image(store.read_version_bytes(original), width="stretch")
                 with c2:
                     st.caption(f"Current Iteration (v{current.version_no})")
-                    st.image(current_bytes, use_container_width=True)
+                    st.image(current_bytes, width="stretch")
             else:
                 view_toggle = st.segmented_control(
                     "View",
@@ -650,9 +650,9 @@ def render_detail(image_id: str) -> None:
                     default=f"Current (v{current.version_no})",
                 )
                 if view_toggle == "Original (v0)":
-                    st.image(store.read_version_bytes(original), use_container_width=True)
+                    st.image(store.read_version_bytes(original), width="stretch")
                 else:
-                    st.image(current_bytes, use_container_width=True)
+                    st.image(current_bytes, width="stretch")
 
         with tab_info:
             if img.caption:
@@ -665,7 +665,7 @@ def render_detail(image_id: str) -> None:
                 st.caption("No caption generated yet.")
 
             st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
-            if st.button("↻ Re-analyze Scene & Vector Embeddings", use_container_width=True):
+            if st.button("↻ Re-analyze Scene & Vector Embeddings", width="stretch"):
                 with st.spinner("Analyzing visual scene and vectorizing..."):
                     try:
                         services.analyze_image(store, provider, image_id)
@@ -680,7 +680,7 @@ def render_detail(image_id: str) -> None:
             current_bytes,
             file_name=f"{img.name.rsplit('.', 1)[0]}_v{current.version_no}.png",
             mime="image/png",
-            use_container_width=True,
+            width="stretch",
         )
 
     # ========================== Right Deck ==========================
@@ -701,37 +701,37 @@ def render_detail(image_id: str) -> None:
         with cat_tabs[0]:
             st.caption("Isolate, swap, or blur backgrounds")
             c_bg1, c_bg2, c_bg3 = st.columns(3)
-            if c_bg1.button("Clean White", use_container_width=True, help="Replaces background with clean white studio surface"):
+            if c_bg1.button("Clean White", width="stretch", help="Replaces background with clean white studio surface"):
                 run_edit(services.apply_preset, image_id, "Remove background")
-            if c_bg2.button("Grey Studio", use_container_width=True, help="Soft neutral grey studio backdrop"):
+            if c_bg2.button("Grey Studio", width="stretch", help="Soft neutral grey studio backdrop"):
                 run_edit(services.apply_preset, image_id, "Studio backdrop")
-            if c_bg3.button("Blur Depth", use_container_width=True, help="Shallow depth-of-field realistic background blur"):
+            if c_bg3.button("Blur Depth", width="stretch", help="Shallow depth-of-field realistic background blur"):
                 run_edit(services.apply_preset, image_id, "Blur background")
 
         with cat_tabs[1]:
             st.caption("Remove clutter and unwanted subjects")
             c_rt1, c_rt2, c_rt3 = st.columns(3)
-            if c_rt1.button("Remove People", use_container_width=True, help="Removes pedestrians or people from scene"):
+            if c_rt1.button("Remove People", width="stretch", help="Removes pedestrians or people from scene"):
                 run_edit(services.apply_preset, image_id, "Remove people")
-            if c_rt2.button("Remove Clutter", use_container_width=True, help="Removes distracting objects"):
+            if c_rt2.button("Remove Clutter", width="stretch", help="Removes distracting objects"):
                 run_edit(services.apply_preset, image_id, "Remove all clutter")
-            if c_rt3.button("Auto Enhance", use_container_width=True, help="Balances exposure, improves contrast"):
+            if c_rt3.button("Auto Enhance", width="stretch", help="Balances exposure, improves contrast"):
                 run_edit(services.apply_preset, image_id, "Auto enhance")
 
         with cat_tabs[2]:
             st.caption("Adjust color grading and natural lighting")
             c_lt1, c_lt2, c_lt3 = st.columns(3)
-            if c_lt1.button("Golden Hour", use_container_width=True, help="Warm sunset sunlight and golden grade"):
+            if c_lt1.button("Golden Hour", width="stretch", help="Warm sunset sunlight and golden grade"):
                 run_edit(services.apply_preset, image_id, "Golden hour")
-            if c_lt2.button("Vivid Tones", use_container_width=True, help="Rich, punchy colors without over-saturation"):
+            if c_lt2.button("Vivid Tones", width="stretch", help="Rich, punchy colors without over-saturation"):
                 run_edit(services.apply_preset, image_id, "Vivid colours")
-            if c_lt3.button("B&W Film", use_container_width=True, help="High-contrast monochromatic photograph"):
+            if c_lt3.button("B&W Film", width="stretch", help="High-contrast monochromatic photograph"):
                 run_edit(services.apply_preset, image_id, "Black & white")
 
         with cat_tabs[3]:
             st.caption("Stylistic illustrations and transforms")
             c_ar1, _ = st.columns(2)
-            if c_ar1.button("Cartoon Style", use_container_width=True, help="Redraws image as a clean cartoon illustration"):
+            if c_ar1.button("Cartoon Style", width="stretch", help="Redraws image as a clean cartoon illustration"):
                 run_edit(services.apply_preset, image_id, "Cartoon style")
 
         st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
@@ -757,9 +757,9 @@ def render_detail(image_id: str) -> None:
             )
             c_btn1, c_btn2 = st.columns([3, 1])
             with c_btn1:
-                submitted = st.form_submit_button("Execute Edit →", type="primary", use_container_width=True)
+                submitted = st.form_submit_button("Execute Edit →", type="primary", width="stretch")
             with c_btn2:
-                cleared = st.form_submit_button("Clear", use_container_width=True)
+                cleared = st.form_submit_button("Clear", width="stretch")
 
         if cleared:
             ss.prompt_buffer = ""
@@ -783,7 +783,7 @@ def render_detail(image_id: str) -> None:
         with timeline_cols[col_idx]:
             is_active = (v.id == current.id)
             thumb_b = store.read_thumb_bytes(v)
-            st.image(thumb_b, use_container_width=True)
+            st.image(thumb_b, width="stretch")
 
             v_title = "Original (v0)" if v.kind == "original" else f"Version {v.version_no}"
             active_badge = " · <span class='pc-pill pc-pill-score'>Active</span>" if is_active else ""
@@ -800,7 +800,7 @@ def render_detail(image_id: str) -> None:
                         st.caption(f"Engine: {v.provider}")
 
             if not is_active:
-                if st.button("Restore Version", key=f"rst_{v.id}", use_container_width=True):
+                if st.button("Restore Version", key=f"rst_{v.id}", width="stretch"):
                     services.restore_version(
                         store,
                         provider,

@@ -33,9 +33,7 @@ Upload photos, describe edits in plain English, track an immutable version tree 
 * **Telemetry**: Displays pixel dimensions ($W \times H$), file size (KB/MB), and generative model latency ($s$).
 
 ### 4. Multi-Provider AI Architecture
-* **OpenRouter Gateway**: Seamlessly route both Google Gemini (`google/gemini-2.5-flash`) and OpenAI (`openai/gpt-4o-mini`) using a single OpenRouter key.
-* **Google Gemini**: Direct integration via `google-genai` (Nano Banana image models).
-* **OpenAI**: Direct integration via `openai` SDK (`gpt-4o-mini`, `gpt-image-1`).
+* **Gemini via OpenRouter**: Gemini vision and image editing through OpenRouter using `OPENROUTER_API_KEY`.
 * **Offline Demo Mode**: Zero-credit fallback running local PIL filters for local test environments.
 
 ---
@@ -60,15 +58,12 @@ python -m pip install -r requirements.txt
 
 ### 2. Configure an AI provider
 
-Create a local `.env` file in the project root and add the key for the provider you want to use:
+Create a local `.env` file in the project root and add your OpenRouter key:
 ```bash
 OPENROUTER_API_KEY=
-# Or use a direct provider key:
-# GEMINI_API_KEY=
-# OPENAI_API_KEY=
 ```
 
-Keep `.env` private; it is ignored by Git. Never put a real key in source files, `.env.example`, screenshots, or deployment configuration. If using `.env.example` as a starting point, verify that its values are blank placeholders first. When deploying, use the host's encrypted secrets manager instead of uploading `.env`.
+Keep `.env` private; it is ignored by Git. Never put a real key in source files, `.env.example`, screenshots, or deployment configuration. When deploying, use the host's encrypted secrets manager instead of uploading `.env`.
 
 With no key configured, the platform starts in offline **Demo Mode**.
 
@@ -86,7 +81,7 @@ Open your browser to `http://localhost:8501`.
 
 ### Run Automated Unit Tests
 
-PromptCanvas includes 33 unit tests covering vector storage, SQLite branching, OpenRouter routing, search ranking, and prompt planning:
+PromptCanvas includes unit tests covering Gemini provider responses, OpenRouter routing, vector storage, SQLite branching, search ranking, and prompt planning:
 
 ```bash
 pytest -v
@@ -108,7 +103,6 @@ Streamlit Community Cloud is the lowest-friction option for a demo. Its local fi
    ```toml
    OPENROUTER_API_KEY = "your-key"
    ```
-   Alternatively, configure `GEMINI_API_KEY` or `OPENAI_API_KEY` for a direct provider.
 4. Deploy. The app installs dependencies from `requirements.txt` and starts through Streamlit's standard entry point.
 5. Use **Manage app → Reboot** after changing secrets. Keep the app private and test with disposable images.
 

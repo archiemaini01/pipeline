@@ -1,4 +1,5 @@
 import io
+import os
 import sys
 from pathlib import Path
 import unittest
@@ -31,19 +32,29 @@ class TestOpenRouterProvider(unittest.TestCase):
         self.assertEqual(p_oai.image_model, "openai/gpt-image-1")
 
     def test_factory_with_openrouter(self):
-        avail = available_providers()
-        self.assertIn("gemini", avail)
-        self.assertIn("openai", avail)
-        self.assertNotIn("openrouter", avail)
-        self.assertIn("demo", avail)
+        with patch.dict(
+            os.environ,
+            {
+                "OPENROUTER_API_KEY": "sk-or-test",
+                "GEMINI_API_KEY": "google-test-key",
+                "OPENAI_API_KEY": "openai-test-key",
+            },
+            clear=True,
+        ):
+            avail = available_providers()
+            self.assertEqual(list(avail), ["gemini", "demo"])
+            self.assertEqual(avail["gemini"], "Google Gemini (via OpenRouter)")
 
-        provider_gem = get_provider("gemini")
-        self.assertIsInstance(provider_gem, OpenRouterProvider)
-        self.assertEqual(provider_gem.name, "gemini")
+            provider = get_provider("gemini")
+            self.assertIsInstance(provider, OpenRouterProvider)
+            self.assertEqual(provider.name, "gemini")
+            self.assertEqual(provider.flavor, "gemini")
 
-        provider_oai = get_provider("openai")
-        self.assertIsInstance(provider_oai, OpenRouterProvider)
-        self.assertEqual(provider_oai.name, "openai")
+    def test_gemini_key_alone_does_not_enable_a_provider(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "google-test-key"}, clear=True):
+            self.assertEqual(list(available_providers()), ["demo"])
+            with self.assertRaisesRegex(ProviderError, "OPENROUTER_API_KEY is not set"):
+                get_provider("gemini")
 
     @patch("requests.post")
     def test_edit_image_success(self, mock_post):

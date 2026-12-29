@@ -1,6 +1,8 @@
 """Google Gemini provider (image editing via "Nano Banana" image models)."""
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 from typing import Optional
 
@@ -13,53 +15,62 @@ class GeminiProvider(AIProvider):
     supports_embeddings = True
 
     def __init__(self, api_key: Optional[str] = None):
-        key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        key = (api_key or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+        key = key or os.getenv("GOOGLE_API_KEY", "").strip()
         if not key:
             raise ProviderError("GEMINI_API_KEY is not set")
         try:
             from google import genai
-            from google.genai import types
         except ImportError as e:  # pragma: no cover
             raise ProviderError("Install the SDK: pip install google-genai") from e
-        self._types = types
+        self._api_key = key
         self.client = genai.Client(api_key=key)
-        # Models are env-configurable because Google renames/replaces them often.
-        self.vision_model = os.getenv("GEMINI_VISION_MODEL", "gemini-2.5-flash")
-        self.image_model = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+        self.vision_model = os.getenv("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
+        self.image_model = os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
         self.embed_model = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 
-    def _image_part(self, image_bytes: bytes):
-        return self._types.Part.from_bytes(data=image_bytes, mime_type="image/png")
+    def _safe_error(self, error: Exception) -> str:
+        return str(error).replace(self._api_key, "[redacted]")
+
+    @staticmethod
+    def _interaction_input(prompt: str, image_bytes: bytes) -> list[dict[str, str]]:
+        return [
+            {"type": "text", "text": prompt},
+            {
+                "type": "image",
+                "data": base64.b64encode(image_bytes).decode("ascii"),
+                "mime_type": "image/png",
+            },
+        ]
 
     def vision_text(self, prompt: str, image_bytes: bytes) -> str:
         try:
-            resp = self.client.models.generate_content(
+            resp = self.client.interactions.create(
                 model=self.vision_model,
-                contents=[self._image_part(image_bytes), prompt],
-                config=self._types.GenerateContentConfig(response_mime_type="application/json"),
+                input=self._interaction_input(prompt, image_bytes),
+                store=False,
             )
-            return resp.text or ""
+            return resp.output_text or ""
         except Exception as e:
-            raise ProviderError(f"Gemini vision call failed: {e}") from e
+            raise ProviderError(f"Gemini vision call failed: {self._safe_error(e)}") from e
 
     def edit_image(self, image_bytes: bytes, prompt: str) -> bytes:
         try:
-            resp = self.client.models.generate_content(
+            resp = self.client.interactions.create(
                 model=self.image_model,
-                contents=[prompt, self._image_part(image_bytes)],
-                config=self._types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"]),
+                input=self._interaction_input(prompt, image_bytes),
+                store=False,
             )
         except Exception as e:
-            raise ProviderError(f"Gemini image edit failed: {e}") from e
+            raise ProviderError(f"Gemini image edit failed: {self._safe_error(e)}") from e
 
-        text_parts = []
-        for cand in resp.candidates or []:
-            for part in (cand.content.parts if cand.content and cand.content.parts else []):
-                if getattr(part, "inline_data", None) and part.inline_data.data:
-                    return part.inline_data.data
-                if getattr(part, "text", None):
-                    text_parts.append(part.text)
-        reason = " ".join(text_parts).strip() or "no image returned (possibly blocked by safety filters)"
+        image = resp.output_image
+        if image and image.data:
+            try:
+                return base64.b64decode(image.data, validate=True)
+            except (binascii.Error, ValueError) as e:
+                raise ProviderError("Gemini returned invalid image data") from e
+        reason = resp.output_text or "no image returned (possibly blocked by safety filters)"
         raise ProviderError(f"Gemini did not return an image: {reason}")
 
     def embed(self, text: str) -> Optional[list[float]]:
@@ -67,4 +78,4 @@ class GeminiProvider(AIProvider):
             resp = self.client.models.embed_content(model=self.embed_model, contents=text)
             return list(resp.embeddings[0].values)
         except Exception as e:
-            raise ProviderError(f"Gemini embedding failed: {e}") from e
+            raise ProviderError(f"Gemini embedding failed: {self._safe_error(e)}") from e

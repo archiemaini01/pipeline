@@ -19,22 +19,20 @@ is used, so an edit is never blocked by the planning step.
 
 ## Provider selection
 
-`src/ai/factory.py` picks the provider: **Gemini** if `GEMINI_API_KEY` is set,
-**OpenAI** if `OPENAI_API_KEY` is set, or **OpenRouter** if `OPENROUTER_API_KEY` is set
-(which also routes Gemini and OpenAI models seamlessly through OpenRouter), else **Demo mode**.
-The sidebar lets the user switch.
+`src/ai/factory.py` exposes **Google Gemini (via OpenRouter)** only when
+`OPENROUTER_API_KEY` is set. The sidebar does not offer direct Gemini or OpenAI routes.
+With no OpenRouter key, the app uses **Demo mode**.
 Each provider implements only three primitives (`vision_text`, `edit_image`, `embed`);
 captioning and planning are shared in `AIProvider`, so prompts behave the same everywhere.
 
-| Job | Gemini | OpenAI |
+| Job | Gemini via OpenRouter |
 |---|---|---|
-| Caption / plan (image + text -> JSON) | `gemini-2.5-flash` | `gpt-5-mini` (chat vision) |
-| Image edit | `gemini-2.5-flash-image` ("Nano Banana") | `gpt-image-1` via `images.edit` |
-| Embeddings (search) | `gemini-embedding-001` | `text-embedding-3-small` |
+| Caption / plan (image + text -> JSON) | `google/gemini-2.5-flash` |
+| Image edit | `google/gemini-2.5-flash-image` |
+| Embeddings (search) | `openai/text-embedding-3-small` |
 
-Model names are environment variables (see `.env.example`) because vendors rename models
-frequently; change them without touching code. Check each vendor's current model list
-before your demo.
+Model names can be configured with `GEMINI_VISION_MODEL` and `GEMINI_IMAGE_MODEL`.
+Check model availability and OpenRouter account credits before editing.
 
 Trade-offs: Gemini's image model tends to be fast and good at preserving the rest of the
 scene in conversational edits; OpenAI's `gpt-image-1` is strong at instruction following
