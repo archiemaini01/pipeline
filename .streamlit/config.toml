@@ -1,8 +1,16 @@
 [browser]
 gatherUsageStats = false
 
+[theme]
+base = "dark"
+primaryColor = "#b87552"
+backgroundColor = "#111614"
+secondaryBackgroundColor = "#1b211e"
+textColor = "#e6eae5"
+font = "sans serif"
+
 [server]
 headless = true
 port = 8501
-enableCORS = false
-enableXsrfProtection = false
+enableCORS = true
+enableXsrfProtection = true

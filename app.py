@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime
+from html import escape
 from typing import Optional
 
 import streamlit as st
@@ -36,10 +37,16 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+      .stApp {
+        background:
+          radial-gradient(ellipse at 80% 0%, rgba(190, 119, 81, 0.1), transparent 34rem),
+          #111614;
+      }
+
       .block-container {
-        padding-top: 2.5rem;
-        padding-bottom: 3rem;
-        max-width: 1400px;
+        padding-top: 2rem;
+        padding-bottom: 3.5rem;
+        max-width: 1480px;
       }
 
       /* Fix Streamlit markdown container paragraph clipping */
@@ -51,15 +58,101 @@ st.markdown(
         padding: 0 !important;
       }
 
-      /* Metric Cards (Stat Bar) - Fully Theme Adaptive, Well Padded & High Contrast */
+      [data-testid="stSidebar"] {
+        background: #171c1a;
+        border-right: 1px solid rgba(222, 231, 223, 0.08);
+      }
+      [data-testid="stSidebar"] > div:first-child {
+        padding-top: 1.25rem;
+      }
+      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+        color: #e4e9e4;
+      }
+      [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+        background: #1d2421;
+        border: 1px dashed rgba(222, 231, 223, 0.22);
+        border-radius: 12px;
+      }
+
+      .pc-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0.2rem 0 0.35rem;
+        color: #edf0eb;
+        font-size: 1.02rem;
+        font-weight: 750;
+        letter-spacing: -0.025em;
+      }
+      .pc-brand-mark {
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        place-items: center;
+        border-radius: 9px;
+        background: #b87552;
+        color: #171714;
+        font-size: 0.9rem;
+      }
+
+      .pc-hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(1.5rem, 4vw, 3rem);
+        margin: 0.3rem 0 1.4rem;
+        border: 1px solid rgba(222, 231, 223, 0.1);
+        border-radius: 20px;
+        background:
+          radial-gradient(circle at 88% 28%, rgba(190, 119, 81, 0.2), transparent 15rem),
+          linear-gradient(118deg, #202824 0%, #191f1c 100%);
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.18);
+      }
+      .pc-hero-kicker {
+        margin: 0 0 0.75rem;
+        color: #d59875;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .pc-hero-title {
+        max-width: 720px;
+        margin: 0;
+        color: #edf0eb;
+        font-size: clamp(2rem, 4.2vw, 3.3rem);
+        font-weight: 720;
+        letter-spacing: -0.055em;
+        line-height: 1.06;
+      }
+      .pc-hero-copy {
+        max-width: 620px;
+        margin: 0.9rem 0 0;
+        color: #aab4ac;
+        font-size: 1rem;
+        line-height: 1.65;
+      }
+      .pc-section-heading {
+        margin: 1.6rem 0 0.2rem;
+        color: #edf0eb;
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+      }
+      .pc-section-copy {
+        margin: 0.25rem 0 1rem;
+        color: #a1aaa3;
+        font-size: 0.9rem;
+      }
+
+      /* Dashboard metrics */
       .pc-stat-card {
-        background: var(--secondary-background-color, #1e293b);
-        border: 1px solid rgba(128, 128, 128, 0.28);
-        border-radius: 10px;
-        padding: 26px 20px 20px 20px !important;
-        margin-top: 8px !important;
-        margin-bottom: 1rem !important;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        min-height: 112px;
+        background: rgba(29, 36, 33, 0.94);
+        border: 1px solid rgba(222, 231, 223, 0.09);
+        border-radius: 14px;
+        padding: 20px !important;
+        margin: 0 0 1rem !important;
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.12);
         box-sizing: border-box;
       }
       .pc-stat-label {
@@ -67,82 +160,127 @@ st.markdown(
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: var(--text-color, #ffffff);
-        opacity: 0.88;
+        color: #a1aaa3;
         line-height: 1.4;
-        margin: 0 0 8px 0 !important;
-        padding-top: 4px !important;
+        margin: 0 0 0.55rem !important;
       }
       .pc-stat-val {
-        font-size: 1.65rem;
+        font-size: 1.8rem;
         font-weight: 700;
-        color: var(--text-color, #ffffff);
+        color: #e8ede7;
         line-height: 1.2;
         margin: 0 !important;
         padding: 0 !important;
       }
 
-      /* Card Grid & Image Container */
+      /* Library cards */
       .pc-card-caption {
-        font-size: 0.825rem;
-        color: var(--text-color, #334155);
+        font-size: 0.875rem;
+        color: #e4e9e4;
         line-height: 1.4;
-        font-weight: 500;
-        margin-top: 0.5rem;
+        font-weight: 600;
+        margin-top: 0.65rem;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+      [data-testid="stImage"] img {
+        border-radius: 12px;
+      }
+      [data-testid="stButton"] button {
+        border-radius: 9px;
+        font-weight: 600;
+        transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+      }
+      [data-testid="stButton"] button:hover {
+        border-color: rgba(209, 145, 111, 0.58);
+        transform: translateY(-1px);
+      }
+      [data-testid="stFormSubmitButton"] button[kind="primary"],
+      [data-testid="stButton"] button[kind="primary"] {
+        background: #b87552;
+        border-color: #b87552;
+        color: #171714;
+      }
+      [data-testid="stTextInput"] input,
+      [data-testid="stTextArea"] textarea,
+      [data-testid="stSelectbox"] > div > div {
+        border-radius: 9px;
+      }
 
-      /* Pills & Badges - Theme Adaptive (Supports Light & Dark Mode) */
+      /* Pills & badges */
       .pc-pill {
         display: inline-flex;
         align-items: center;
-        padding: 3px 8px;
-        border-radius: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
         font-size: 0.725rem;
         font-weight: 600;
         letter-spacing: 0.02em;
         margin-right: 4px;
         margin-top: 4px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
-        color: var(--text-color, #334155);
-        border: 1px solid rgba(128, 128, 128, 0.25);
+        background: #29322e;
+        color: #c7d0c8;
+        border: 1px solid rgba(222, 231, 223, 0.12);
       }
       .pc-pill-score {
-        background: rgba(16, 185, 129, 0.15);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.35);
+        background: #23372b;
+        color: #a8d2b3;
+        border: 1px solid #365642;
       }
       .pc-pill-version {
-        background: rgba(128, 128, 128, 0.15);
-        color: var(--text-color, #334155);
-        border: 1px solid rgba(128, 128, 128, 0.25);
+        background: #29322e;
+        color: #c7d0c8;
+        border: 1px solid rgba(222, 231, 223, 0.12);
       }
       .pc-pill-tag {
-        background: rgba(128, 128, 128, 0.1);
-        color: var(--text-color, #475569);
-        border: 1px solid rgba(128, 128, 128, 0.2);
+        background: #232a27;
+        color: #aab4ac;
+        border: 1px solid rgba(222, 231, 223, 0.1);
         font-weight: 500;
       }
 
-      /* Studio Inspector & Breadcrumb Strip */
+      /* Studio inspector & breadcrumbs */
       .pc-breadcrumbs {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        font-size: 0.85rem;
-        color: var(--text-color, #64748b);
-        margin-bottom: 1rem;
-        padding: 0.6rem 0.85rem;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.1));
-        border: 1px solid rgba(128, 128, 128, 0.2);
-        border-radius: 6px;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        font-size: 0.82rem;
+        color: #a1aaa3;
+        margin: 0.3rem 0 1rem;
+        padding: 0.7rem 0.9rem;
+        background: #1d2421;
+        border: 1px solid rgba(222, 231, 223, 0.1);
+        border-radius: 10px;
       }
       .pc-crumb-current {
         font-weight: 600;
-        color: var(--text-color, #0f172a);
+        color: #e4e9e4;
+      }
+      [data-testid="stTabs"] button[role="tab"] {
+        font-weight: 600;
+      }
+      [data-testid="stExpander"] {
+        border-color: rgba(222, 231, 223, 0.12);
+        border-radius: 10px;
+      }
+      @media (max-width: 760px) {
+        .block-container {
+          padding-top: 1.1rem;
+          padding-bottom: 2rem;
+        }
+        .pc-hero {
+          border-radius: 14px;
+        }
+        .pc-stat-card {
+          min-height: 96px;
+          padding: 15px !important;
+        }
+        .pc-stat-val {
+          font-size: 1.5rem;
+        }
       }
     </style>
     """,
@@ -192,8 +330,13 @@ def fmt_size(num_bytes: int) -> str:
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.markdown("### ☷ **PromptCanvas Studio**")
-    st.caption("AI Creative Studio with Vector Search")
+    st.markdown(
+        "<div class='pc-brand'><span class='pc-brand-mark'>P</span><span>PromptCanvas</span></div>",
+        unsafe_allow_html=True,
+    )
+    st.caption("A considered space for image-making")
+    st.markdown("**Workspace**")
+    st.markdown("▦ &nbsp; Image library", unsafe_allow_html=True)
 
     providers = available_providers()
     choice = st.selectbox(
@@ -235,13 +378,13 @@ with st.sidebar:
             go("library")
 
     st.divider()
-    st.subheader("Import Photos")
+    st.subheader("Add to your library")
     files = st.file_uploader(
-        "Upload images to canvas",
+        "Choose PNG, JPG, or WebP images",
         type=["png", "jpg", "jpeg", "webp"],
         accept_multiple_files=True,
         key=f"uploader_{ss.uploader_key}",
-        label_visibility="collapsed",
+        help="Images are normalized and stored locally in your data directory.",
     )
     if files and st.button(f"Import {len(files)} Asset(s)", type="primary", use_container_width=True):
         bar = st.progress(0.0, text="Analyzing and indexing...")
@@ -263,9 +406,21 @@ with st.sidebar:
 def render_library() -> None:
     records = store.list_images()
 
-    st.markdown("## ☷ **Image Library**")
-    st.caption("Browse, search, and manage your AI-edited collection.")
-    st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
+    st.markdown(
+        """
+        <section class="pc-hero">
+          <p class="pc-hero-kicker">PROMPTCANVAS &nbsp; / &nbsp; CREATIVE WORKSPACE</p>
+          <h1 class="pc-hero-title">Make room for a new perspective.</h1>
+          <p class="pc-hero-copy">Search your visual library, shape an image with a simple prompt, and keep every version along the way.</p>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown("<div class='pc-section-heading'>Your image library</div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div class='pc-section-copy'>A living collection of your originals, edits, and visual ideas.</div>",
+        unsafe_allow_html=True,
+    )
 
     # Stat cards (High-contrast, generously padded, unclipped, positioned well below top)
     c_s1, c_s2, c_s3, c_s4 = st.columns(4)
@@ -307,7 +462,7 @@ def render_library() -> None:
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
     if not records:
-        st.info("Your library is currently empty. Upload photos from the sidebar to start creating.")
+        st.info("Your library is ready when you are. Add an image from the sidebar to start creating.")
         return
 
     # Interactive Search Deck
@@ -355,14 +510,18 @@ def render_library() -> None:
     # Search Execution
     scores_by_id: dict[str, float] = {}
     if query.strip() or selected_tags:
-        results = search.search(
-            records,
-            query,
-            provider,
-            store=store,
-            mode=active_mode,
-            tag_filter=selected_tags if selected_tags else None,
-        )
+        try:
+            results = search.search(
+                records,
+                query,
+                provider,
+                store=store,
+                mode=active_mode,
+                tag_filter=selected_tags if selected_tags else None,
+            )
+        except PromptCanvasError as e:
+            st.error(f"Search could not be completed: {e}")
+            return
         scores_by_id = {r.id: score for r, score in results}
         shown = [r for r, _ in results]
         st.caption(f"Showing **{len(shown)}** matched result(s) in library")
@@ -394,9 +553,10 @@ def render_library() -> None:
 
                 badge_html = "".join(badges)
                 caption_text = rec.caption if rec.caption else rec.name
+                safe_caption = escape(caption_text, quote=True)
 
                 st.markdown(
-                    f"<div class='pc-card-caption' title='{caption_text}'>{caption_text}</div>{badge_html}",
+                    f"<div class='pc-card-caption' title='{safe_caption}'>{safe_caption}</div>{badge_html}",
                     unsafe_allow_html=True,
                 )
 
@@ -446,7 +606,7 @@ def render_detail(image_id: str) -> None:
     c_top_l, c_top_r = st.columns([5, 1])
     with c_top_l:
         st.markdown(
-            f"<div class='pc-breadcrumbs'><strong>Asset:</strong> {img.name} &nbsp;|&nbsp; <strong>Lineage:</strong> {lineage_html}</div>",
+            f"<div class='pc-breadcrumbs'><strong>Asset:</strong> {escape(img.name)} &nbsp;|&nbsp; <strong>Lineage:</strong> {lineage_html}</div>",
             unsafe_allow_html=True,
         )
     with c_top_r:
@@ -497,7 +657,9 @@ def render_detail(image_id: str) -> None:
         with tab_info:
             if img.caption:
                 st.markdown(f"**AI Scene Description:**\n{img.caption}")
-                tag_pills = "".join(f"<span class='pc-pill pc-pill-tag'>#{t}</span>" for t in img.tags)
+                tag_pills = "".join(
+                    f"<span class='pc-pill pc-pill-tag'>#{escape(t)}</span>" for t in img.tags
+                )
                 st.markdown(f"**Extracted Tags:**<br>{tag_pills}", unsafe_allow_html=True)
             else:
                 st.caption("No caption generated yet.")

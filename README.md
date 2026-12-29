@@ -42,39 +42,40 @@ Upload photos, describe edits in plain English, track an immutable version tree 
 
 ## 🚀 Quickstart & Local Setup
 
-### 1. Clone & Set Up Virtual Environment
+### 1. Set up the project
 
+Windows PowerShell:
+```bash
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+macOS / Linux:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 2. Configure Environment Variables
+### 2. Configure an AI provider
 
-Copy `.env.example` to `.env` and provide your API key:
-
+Create a local `.env` file in the project root and add the key for the provider you want to use:
 ```bash
-cp .env.example .env
-```
-
-Edit `.env`:
-
-```env
-# OpenRouter API Key (supports Google Gemini, OpenAI, and other models)
 OPENROUTER_API_KEY=
-
-# Or direct vendor keys (optional)
-# GEMINI_API_KEY=...
-# OPENAI_API_KEY=...
+# Or use a direct provider key:
+# GEMINI_API_KEY=
+# OPENAI_API_KEY=
 ```
 
-*Note: If no API key is set, the platform starts in offline **Demo Mode**.*
+Keep `.env` private; it is ignored by Git. Never put a real key in source files, `.env.example`, screenshots, or deployment configuration. If using `.env.example` as a starting point, verify that its values are blank placeholders first. When deploying, use the host's encrypted secrets manager instead of uploading `.env`.
+
+With no key configured, the platform starts in offline **Demo Mode**.
 
 ### 3. Launch the Web Application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 Open your browser to `http://localhost:8501`.
@@ -90,6 +91,46 @@ PromptCanvas includes 33 unit tests covering vector storage, SQLite branching, O
 ```bash
 pytest -v
 ```
+
+### Data and deployment limits
+
+The app stores originals, generated versions, the SQLite library, and search indexes under `data/` by default. Set `DATA_DIR` to another writable directory to change that location. The current architecture is local-file/SQLite based and has no user authentication or remote object storage. Treat hosted deployments as private, single-user workspaces; do not expose them as a public multi-user service or store sensitive images without adding appropriate access control and durable storage.
+
+## ☁️ Deployment
+
+### Streamlit Community Cloud (private demo)
+
+Streamlit Community Cloud is the lowest-friction option for a demo. Its local filesystem is ephemeral, so uploads and edit history may be lost when the app restarts or redeploys. Do not use it as the only copy of important images or as a durable production library.
+
+1. Push the project to your destination GitHub repository, ensuring `.env` and `.streamlit/secrets.toml` are not staged.
+2. In Streamlit Community Cloud, create an app from that repository and select `app.py` as the main file.
+3. Add the required provider key under the app's **Settings → Secrets**. For OpenRouter:
+   ```toml
+   OPENROUTER_API_KEY = "your-key"
+   ```
+   Alternatively, configure `GEMINI_API_KEY` or `OPENAI_API_KEY` for a direct provider.
+4. Deploy. The app installs dependencies from `requirements.txt` and starts through Streamlit's standard entry point.
+5. Use **Manage app → Reboot** after changing secrets. Keep the app private and test with disposable images.
+
+For a durable private deployment, use a host that provides a persistent disk mounted to the app and set `DATA_DIR` to that mount. Keep the service behind access control and TLS. The current app is not multi-tenant and does not implement authentication, cloud object storage, or database backups, so those capabilities must be added before offering a public production service.
+
+### Deployment configuration
+
+The repository includes `.streamlit/config.toml` for a headless server on port `8501`. On platforms that provide a `PORT` environment variable, use:
+
+```bash
+python -m streamlit run app.py --server.address 0.0.0.0 --server.port "$PORT"
+```
+
+For local development, `python -m streamlit run app.py` uses the configured port. Do not commit provider credentials or a populated `.streamlit/secrets.toml`.
+
+### Troubleshooting
+
+* **Provider unavailable:** check the selected provider and its key in `.env` (local) or the host's secrets settings (deployed), then restart the app.
+* **FAISS installation fails:** install using a supported Python version and platform wheel; the vector store has a NumPy/JSON fallback when FAISS is unavailable.
+* **Uploads disappear after restart:** this is expected on ephemeral filesystems. Use a persistent disk and set `DATA_DIR` to its mount path.
+* **Port or bind errors:** use the platform-provided `PORT` and bind to `0.0.0.0`.
+* **Unexpected AI output or provider errors:** retry in Demo Mode to verify local UI behavior; Demo Mode does not call an image-generation model.
 
 ### Prompt Engineering Playground CLI
 
